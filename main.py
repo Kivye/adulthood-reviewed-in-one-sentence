@@ -28,16 +28,9 @@ LINE = ("Would not recommend: I pay rent for a flat where the washing "
 OUT = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
 
 
-def main() -> int:
-    os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
-    data = (LINE + "\n").encode("utf-8")
-    with open(OUT, "wb") as f:
-        f.write(data)
-    # Self-check: read back, byte-identical + gate.
-    with open(OUT, "rb") as f:
-        back = f.read()
+def _assert_gates(back: bytes, data: bytes, text: str) -> None:
+    """Gate checks on the bytes read back from disk (see module docstring)."""
     assert back == data, f"read-back mismatch: {back!r} != {data!r}"
-    text = back.decode("utf-8")
     assert 1 <= len(text) <= 160, f"gate: {len(text)} chars, need 1-160"
     assert text.strip(), "gate: whitespace-only"
     assert text.endswith("\n"), "gate: must end with newline"
@@ -49,6 +42,18 @@ def main() -> int:
     assert "washing machine" in LINE and "my big break" in LINE, \
         "gate: scene+punch"
     assert "mother" in LINE, "gate: one specific human relation"
+
+
+def main() -> int:
+    os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
+    data = (LINE + "\n").encode("utf-8")
+    with open(OUT, "wb") as f:
+        f.write(data)
+    # Self-check: read back, byte-identical + gate.
+    with open(OUT, "rb") as f:
+        back = f.read()
+    text = back.decode("utf-8")
+    _assert_gates(back, data, text)
     print(f"entry: {LINE} ({len(LINE)} chars, {len(back)} bytes, "
           f"sha256={hashlib.sha256(back).hexdigest()})")
     return 0
